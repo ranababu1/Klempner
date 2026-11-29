@@ -3,3 +3,4 @@ dist/
 coverage/
 docs/plan.md
 docs/instructions.md
+services/api/src/generated/

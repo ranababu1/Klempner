@@ -16,6 +16,25 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      # Ephemeral database for integration and tenant-isolation tests.
+      # Credentials below exist only inside this throwaway CI container.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: klempner
+          POSTGRES_PASSWORD: ci-owner-password
+          POSTGRES_DB: klempner
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U klempner -d klempner"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      MIGRATION_DATABASE_URL: postgresql://klempner:ci-owner-password@localhost:5432/klempner
+      DATABASE_URL: postgresql://klempner_app_login:ci-app-password@localhost:5432/klempner
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -24,8 +43,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm generate
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm test:integration

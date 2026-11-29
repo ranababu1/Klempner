@@ -6,12 +6,14 @@
     "node": ">=24"
   },
   "scripts": {
+    "generate": "pnpm -r --if-present generate",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:integration": "pnpm -r --if-present test:integration"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

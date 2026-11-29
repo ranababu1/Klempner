@@ -1,0 +1,103 @@
+// Klempner database schema.
+// Tenant isolation (ADR-0002): every tenant-owned table carries tenant_id and
+// is protected by PostgreSQL row-level security defined in SQL migrations.
+// Prisma does not model RLS; see prisma/migrations/*/migration.sql.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("tenant_status")
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+
+  @@map("membership_role")
+}
+
+/// Customer workspace. Tenant-owned: protected by RLS on id.
+model Tenant {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  slug        String             @unique
+  name        String
+  status      TenantStatus       @default(ACTIVE)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships TenantMembership[]
+  auditEvents AuditEvent[]
+
+  @@map("tenant")
+}
+
+/// Stable internal user identity. Global (not tenant-owned).
+model User {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  email       String?
+  displayName String?            @map("display_name")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  identities  UserIdentity[]
+  memberships TenantMembership[]
+
+  @@map("app_user")
+}
+
+/// Maps an external identity-provider subject to an internal user. Global.
+model UserIdentity {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  issuer    String
+  subject   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([issuer, subject])
+  @@index([userId])
+  @@map("user_identity")
+}
+
+/// A user's role within a tenant. Tenant-owned.
+model TenantMembership {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  tenantId  String         @map("tenant_id") @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  role      MembershipRole
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("tenant_membership")
+}
+
+/// Append-only security and business audit trail. Tenant-owned.
+/// The application role may only SELECT and INSERT.
+model AuditEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  targetType  String?  @map("target_type")
+  targetId    String?  @map("target_id")
+  metadata    Json?
+  occurredAt  DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, occurredAt])
+  @@map("audit_event")
+}

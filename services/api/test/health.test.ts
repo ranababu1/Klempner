@@ -8,13 +8,17 @@ import { loadConfig } from '../src/config/env';
 
 type HttpServer = Parameters<typeof request>[0];
 
-describe('GET /health', () => {
+// Port 1 refuses connections, so readiness fails fast without a database.
+const UNREACHABLE_DATABASE_URL = 'postgresql://app:pw@127.0.0.1:1/klempner';
+
+describe('health endpoints without a database', () => {
   let app: INestApplication;
   let server: HttpServer;
 
   beforeAll(async () => {
+    const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: UNREACHABLE_DATABASE_URL });
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.forRoot(loadConfig({ NODE_ENV: 'test' }))],
+      imports: [AppModule.forRoot(config)],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -28,6 +32,11 @@ describe('GET /health', () => {
   it('reports liveness', async () => {
     const response = await request(server).get('/health').expect(200);
     expect(response.body).toEqual({ status: 'ok' });
+  });
+
+  it('reports not ready, without leaking error details, when the database is unreachable', async () => {
+    const response = await request(server).get('/health/ready').expect(503);
+    expect(JSON.stringify(response.body)).not.toMatch(/ECONNREFUSED|127\.0\.0\.1|password/i);
   });
 
   it('returns 404 for unknown routes', async () => {
