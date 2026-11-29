@@ -34,7 +34,7 @@ progress (instructions.md §22).
 ## Build / test status
 
 - Local (30 Nov 2026): format, lint, typecheck, test (7/7), build — all pass.
-- CI: first run pending on GitHub; not yet verified.
+- CI: passing on GitHub Actions (30 Nov 2026, commit 9462eba).
 
 ## Known bugs and technical debt
 
@@ -56,10 +56,9 @@ progress (instructions.md §22).
 
 ## Next steps
 
-1.  Confirm CI passes on GitHub.
-2.  Review/accept ADR-0002.
-3.  Data-layer spike: Prisma + PostgreSQL RLS with transaction-scoped
+1.  Review/accept ADR-0002.
+2.  Data-layer spike: Prisma + PostgreSQL RLS with transaction-scoped
     tenant context; `Tenant`, `User`, `TenantMembership` schema and
     migrations.
-4.  Tenant isolation tests (instructions.md §6.2) against real PostgreSQL,
+3.  Tenant isolation tests (instructions.md §6.2) against real PostgreSQL,
     including in CI via a service container.
