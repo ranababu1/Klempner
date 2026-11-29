@@ -21,7 +21,7 @@ for application authorization.
     resolved from the authenticated internal user ID plus a verified
     `TenantMembership`. For widget requests it is resolved from the validated
     widget installation key and request origin against the tenant's domain
-    allowlist. A client-supplied tenant ID is only ever a *hint* that must
+    allowlist. A client-supplied tenant ID is only ever a _hint_ that must
     match the resolved context.
 3.  **A single `TenantContext` value** (tenant ID, actor, roles) is created
     once per request/job and passed explicitly to domain services and
@@ -48,19 +48,19 @@ for application authorization.
 
 ## Alternatives considered
 
--   **Schema per tenant** — stronger separation, but migrations and
-    connection management scale poorly with many small tenants.
--   **Database per tenant** — reserved for a possible enterprise isolation
-    tier; incompatible with low-cost Starter tiers.
--   **Application filtering only** — a single missed `WHERE` leaks data; RLS
-    closes that gap.
+- **Schema per tenant** — stronger separation, but migrations and
+  connection management scale poorly with many small tenants.
+- **Database per tenant** — reserved for a possible enterprise isolation
+  tier; incompatible with low-cost Starter tiers.
+- **Application filtering only** — a single missed `WHERE` leaks data; RLS
+  closes that gap.
 
 ## Consequences
 
--   Every repository call needs a transaction wrapper that sets
-    `app.tenant_id`; this must be built into the data-access layer, not
-    left to callers.
--   ORM choice (Prisma, "subject to validation") must support
-    transaction-scoped `set_config` reliably with interactive transactions.
-    This is the first item to validate in the data-layer spike.
--   pgvector queries are subject to the same RLS policies.
+- Every repository call needs a transaction wrapper that sets
+  `app.tenant_id`; this must be built into the data-access layer, not
+  left to callers.
+- ORM choice (Prisma, "subject to validation") must support
+  transaction-scoped `set_config` reliably with interactive transactions.
+  This is the first item to validate in the data-layer spike.
+- pgvector queries are subject to the same RLS policies.
