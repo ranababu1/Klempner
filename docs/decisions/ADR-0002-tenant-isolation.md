@@ -1,6 +1,6 @@
 # ADR-0002: Tenant isolation strategy
 
-**Status:** Proposed — requires review before any tenant-owned data feature
+**Status:** Accepted (approved by project owner, 2026-11-30)
 **Date:** 2026-11-30
 
 ## Context

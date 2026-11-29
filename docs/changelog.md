@@ -4,6 +4,49 @@ Reverse chronological. Append new entries; do not rewrite history.
 
 ---
 
+## 2026-11-30 — Release 0: Data layer and tenant isolation foundation
+
+**Summary**
+
+- ADR-0002 (tenant isolation) accepted by the project owner. ADR-0003
+  records the Prisma validation and data-access pattern.
+- Prisma 7.10.1 with `@prisma/adapter-pg`. Schema: `tenant`, `app_user`,
+  `user_identity`, `tenant_membership`, `audit_event`.
+- Migration `tenant_isolation_rls`: NOLOGIN group role `klempner_app`,
+  explicit grants (audit trail SELECT/INSERT only), `ENABLE` + `FORCE` RLS
+  on all tenant-owned tables, transaction-local context helpers.
+- `ScopedDatabase.withTenant` / `withUser`: transaction-scoped
+  `set_config` context; UUID validation before SQL.
+- `TenancyService` (resolve context from membership, list tenants, create
+  tenant with OWNER membership and audit event, list members),
+  `IdentityService` (issuer + subject → stable internal user ID),
+  append-only `auditRepository`.
+- `GET /health/ready` readiness probe (database reachable; no error details
+  in the response).
+- `DATABASE_URL` now required at startup. `.env.example` documents the two
+  connection identities.
+- `scripts/ensure-app-login-role.mts` provisions the app login role for
+  local development and tests.
+- Integration test suite with per-run `<db>_test` database; CI gains a
+  PostgreSQL 17 + pgvector service container, an explicit `pnpm generate`
+  step and `pnpm test:integration`.
+- `prisma` and `@prisma/engines` install scripts approved (`allowBuilds`).
+
+**Affected modules:** `services/api` (config, database, tenancy, identity,
+audit, health), `.github/workflows/ci.yml`, `.env.example`, `/docs`
+
+**Validation:** format, lint, typecheck, build pass. Unit tests 10/10.
+Integration tests 22/22 against local PostgreSQL 17 (tenant isolation per
+instructions.md §6.2 where applicable today: conversations, knowledge,
+leads, credentials, jobs and caches do not exist yet). Manual RLS mutation
+check: disabling RLS on `tenant_membership` exposed 2 rows to the app role
+with no context, versus 0 with RLS on. Built API served `/health` and
+`/health/ready` against the dev database as the app role.
+
+**References:** ADR-0002, ADR-0003; instructions.md §6, §14; plan.md §8.
+
+---
+
 ## 2026-11-30 — Release 0: Workspace tooling, CI and API skeleton
 
 **Summary**

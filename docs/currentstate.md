@@ -4,8 +4,8 @@
 
 ## Phase
 
-Release 0 — Discovery and technical validation. Repository bootstrap in
-progress (instructions.md §22).
+Release 0 — Discovery and technical validation. Repository bootstrap and
+data-layer foundation (instructions.md §22).
 
 ## Branch and commit
 
@@ -14,12 +14,19 @@ progress (instructions.md §22).
 
 ## Implemented
 
-- pnpm monorepo tooling: strict TypeScript 6.0, ESLint, Prettier, Vitest.
-- `services/api`: NestJS skeleton, validated startup config, `GET /health`
-  liveness endpoint. **No product features exist yet.**
-- Local infrastructure definition (`docker-compose.yml`): PostgreSQL 17 +
-  pgvector, Redis 7.4. Defined only; not yet used by any code.
-- CI workflow definition (`.github/workflows/ci.yml`).
+- pnpm monorepo tooling: strict TypeScript 6.0, ESLint, Prettier, Vitest; CI.
+- `services/api` (NestJS): validated startup config; `/health` liveness and
+  `/health/ready` database readiness.
+- Data layer (Prisma 7.10 + PostgreSQL 17): `tenant`, `app_user`,
+  `user_identity`, `tenant_membership`, `audit_event`.
+- Tenant isolation (ADR-0002): forced RLS on tenant-owned tables,
+  non-owner app role, transaction-scoped context via `ScopedDatabase`.
+- Domain services (no HTTP endpoints yet): `TenancyService`,
+  `IdentityService`, `auditRepository`.
+
+**Not implemented:** authentication (IdP not selected), HTTP APIs for
+tenants/users, RBAC policy checks beyond membership role capture, and all
+product features.
 
 ## In progress
 
@@ -27,38 +34,42 @@ progress (instructions.md §22).
 
 ## Planned but unimplemented
 
-- Everything in plan.md §13 Release 1 (MVP), including the data layer,
-  tenancy, auth, widget, admin app, knowledge, conversation, qualification,
-  routing, consent, calendar, email, HubSpot, analytics.
+- Everything else in plan.md §13 Release 1 (MVP).
 
 ## Build / test status
 
-- Local (30 Nov 2026): format, lint, typecheck, test (7/7), build — all pass.
-- CI: passing on GitHub Actions (30 Nov 2026, commit 9462eba).
+- Local (30 Nov 2026): format, lint, typecheck, build pass; unit 10/10;
+  integration 22/22 against PostgreSQL 17.
+- CI: see the latest GitHub Actions run for the most recent commit.
 
 ## Known bugs and technical debt
 
-- Health endpoint is liveness only; readiness checks to follow with DB/Redis.
+- RLS migration header comment names `ensure-app-login-role.ts`; the file is
+  `.mts`. Left as is because the migration is applied (see development.md).
+- `app_user` / `user_identity` are global tables without RLS; any user
+  listing must go through tenant memberships. Revisit when user admin lands.
+- Isolation tests cover only the entities that exist; §6.2 cases for
+  conversations, knowledge chunks, leads, credentials, jobs and caches must
+  be added with those features.
 
 ## Open decisions
 
 - All items in plan.md §17 remain open.
-- ADR-0002 tenant isolation strategy — **Proposed**, needs review.
-- Managed identity provider (plan.md §7.2) — not selected.
+- Managed identity provider (plan.md §7.2) — not selected. Blocks real
+  authentication; `IdentityService` already models issuer + subject.
 - Initial cloud target — not selected (AWS suggested as first reference).
-- Prisma as ORM — "subject to validation"; must prove transaction-scoped
-  `set_config` for RLS (ADR-0002).
+- RBAC permission matrix for OWNER / ADMIN / MEMBER — not defined.
 
 ## Risks and blockers
 
-- Docker daemon not running on the development machine; database-backed
-  integration and tenant-isolation tests cannot run locally until it is.
+- None blocking. Production database role provisioning (login roles,
+  CREATEROLE for first migration) must be designed with infrastructure.
 
 ## Next steps
 
-1.  Review/accept ADR-0002.
-2.  Data-layer spike: Prisma + PostgreSQL RLS with transaction-scoped
-    tenant context; `Tenant`, `User`, `TenantMembership` schema and
-    migrations.
-3.  Tenant isolation tests (instructions.md §6.2) against real PostgreSQL,
-    including in CI via a service container.
+1.  Select the managed identity provider (ADR) and add authenticated
+    request → `TenantContext` resolution in the API.
+2.  Define RBAC roles/permissions and enforce them in services.
+3.  Tenant/workspace HTTP API (create, list, members) with authorization
+    and audit, plus API-level isolation tests.
+4.  Begin plan.md §18 step 4: widget and conversation streaming spike.
