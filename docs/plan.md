@@ -1,8 +1,8 @@
 # Klempner --- Product Plan
 
 **Document type:** Product and technical baseline\
-**Status:** Initial planning baseline\
-**Version:** 1.1\
+**Status:** Approved planning baseline\
+**Version:** 1.2\
 **Last updated:** 30 November 2026\
 **Product category:** AI inbound sales development platform
 
@@ -32,6 +32,14 @@ conversation to sales handoff. The default experience is consultative: the
 agent uses the page a visitor is viewing and the tenant knowledge base to
 start a relevant conversation, answers questions before requesting contact
 information, and offers a one-to-one demo when the visitor signals interest.
+
+The first live deployment will be on **iwebandseo.com**. Klempner will
+appear as a floating chatbot launcher across the existing website, opening
+an in-page chat panel without navigating the visitor to a separate demo
+page. This deployment is both the first real tenant implementation and a
+production-minded validation of the reusable widget that future customers
+will embed on their own websites. The existing website hosting should remain
+unchanged; the Klempner application backend will be deployed separately.
 
 ### Product thesis
 
@@ -197,6 +205,14 @@ enrichment provider, and no CRM connection.
 #### A. Website experience
 
 -   Embeddable JavaScript widget.
+-   Floating launcher displayed across tenant-configured pages, opening an
+    in-page chat panel rather than navigating to a separate page.
+-   Configurable launcher visibility, position, open/closed state, panel
+    dimensions, branding, theme, greeting, and mobile presentation.
+-   A reusable, independently versioned widget package; the first live
+    installation is the iwebandseo.com site-wide widget.
+-   The host website must remain usable if the widget script, API, or AI
+    provider is unavailable.
 -   Responsive desktop and mobile layouts.
 -   Configurable launcher, position, theme, logo, and welcome message.
 -   Page-aware opening message based on the current page URL, title,
@@ -604,7 +620,34 @@ If the visitor does not want a demo, the agent can continue answering
 questions or offer another configured next step. Contact capture is not a
 precondition for receiving answers.
 
-### 5.3 Optional TAL-aware journey
+### 5.3 First live deployment: iwebandseo.com
+
+The first public installation validates the product on a real website, not
+on a separate landing page or a bespoke demo implementation.
+
+1. A visitor opens any eligible page on iwebandseo.com.
+2. The asynchronously loaded Klempner launcher appears in the configured
+   corner of the viewport without blocking page rendering.
+3. The visitor opens the launcher and sees an in-page chat panel. The URL
+   does not change and the visitor remains on the page.
+4. The widget sends the tenant identity, approved page context, and a
+   short-lived session reference to the public widget API.
+5. Klempner resolves the page context and relevant iwebandseo.com knowledge
+   to create an appropriate opening message.
+6. The agent answers questions using approved indexed content, handles
+   uncertainty honestly, and progressively understands the visitor's need.
+7. When appropriate, it offers a one-to-one conversation/demo and checks
+   actual calendar availability before confirming a booking.
+8. After the calendar provider confirms, Klempner sends the booking details
+   to the visitor and host/sales owner.
+9. The same widget package, loader contract, and backend APIs are reused
+   when onboarding subsequent customer websites.
+
+There is no separate Klempner demo page in this launch approach. A dedicated
+product tour or sandbox may be added later if customer testing demonstrates
+a need for it.
+
+### 5.4 Optional TAL-aware journey
 
 1.  Tenant enables Account Intelligence.
 2.  Tenant uploads or syncs its TAL.
@@ -620,7 +663,7 @@ precondition for receiving answers.
 If account matching is unavailable or uncertain, standard routing
 continues.
 
-### 5.4 Human takeover journey
+### 5.5 Human takeover journey
 
 1.  Visitor requests a human, or a configured rule triggers escalation.
 2.  System checks routing configuration and destination availability.
@@ -739,6 +782,114 @@ not become mandatory application dependencies.
 -   Do not attempt to support every cloud on day one. Validate one initial
     deployment target, then prove portability with a second-target spike.
 -   Document any deliberate cloud lock-in and its business justification.
+
+#### Initial launch and deployment strategy
+
+The first deployment is deliberately cost-sensitive. It must establish a
+credible production architecture without introducing infrastructure that
+only becomes useful at much higher scale.
+
+- Keep the existing iwebandseo.com website hosting and delivery pipeline
+  unchanged. Add the Klempner widget loader to the website template so the
+  floating chatbot can appear across the site. Validate the current website
+  stack and deployment process before changing any site files.
+- Host the Klempner backend separately on one monthly-billed VPS initially.
+  The planning baseline is approximately 4 vCPU and 8 GB RAM. A smaller
+  2-vCPU/4-GB instance may be used for an internal proof of concept, but
+  public launch should use capacity validated by load and ingestion tests.
+- Use Docker Compose for the first deployment. Run the API, background
+  worker, PostgreSQL with pgvector, and Redis as separate containers on the
+  same host. Keep persistent data on explicit volumes and configure tested
+  off-host backups.
+- Keep API and worker processes logically separate even when they share a
+  VPS. Keep the database and queue behind standard interfaces so they can
+  move to managed services independently later.
+- Use S3-compatible object storage for uploaded source documents and
+  ingestion artifacts when needed. Avoid introducing a separate vector
+  database for the initial release; PostgreSQL/pgvector is the baseline.
+- Deploy immutable, versioned container images. Use environment-specific
+  configuration, health checks, database migrations, rollback/forward
+  recovery procedures, and a documented backup-restore test.
+- Keep control-plane concerns (tenant provisioning, billing, deployment
+  registry, release management) logically separate from data-plane concerns
+  (widget sessions, conversations, retrieval, orchestration, integrations).
+  They may run in the same application/deployment initially. Do not build a
+  full customer infrastructure-provisioning control plane before demand
+  requires it.
+- Start with one shared multi-tenant deployment. Do not provision a server
+  per customer before a paying customer, contractual requirement, or measured
+  isolation/performance need justifies it. Preserve a path to dedicated
+  single-tenant deployments through configuration, containerization,
+  tenant-scoped data, and repeatable infrastructure definitions.
+- Treat a single VPS as a launch architecture, not high availability.
+  Document the single-host failure mode and recovery process. Introduce
+  managed database, managed queue, replicas, autoscaling, or multiple zones
+  only when reliability targets, customer commitments, or measured load
+  justify their cost.
+
+Initial monthly operating budget is a planning estimate, not a vendor quote:
+
+| Cost area | Initial monthly estimate |
+|---|---:|
+| 4-vCPU/8-GB VPS | ₹3,500–₹4,500 |
+| Backups and object storage | ₹300–₹700 |
+| LLM API usage | ₹1,000–₹3,000 |
+| Transactional email | ₹0–₹500 |
+| Managed authentication | ₹0 initially, subject to provider terms |
+| Monitoring and error tracking | ₹0–₹500 |
+| Miscellaneous | ₹300–₹500 |
+| **Planning total** | **approximately ₹6,000–₹10,000** |
+
+The website's existing hosting is treated as an existing cost and is not
+counted again. Recheck actual provider prices, taxes, usage, and billing
+terms before purchase. Development labour, paid acquisition, and customer
+specific services are outside this estimate.
+
+#### Public demo and spend protection
+
+The iwebandseo.com widget is publicly accessible and must be treated as an
+untrusted entry point. Apply controls before enabling public traffic:
+
+- Restrict widget sessions to configured, verified host origins. Treat
+  tenant/widget identifiers as public identifiers, never as secrets.
+- Apply per-IP, per-session, per-origin, and global rate limits, with abuse
+  detection and bounded concurrency.
+- Set initial guardrails of 15 turns per anonymous conversation and a
+  maximum 500 generated response tokens per turn; make limits configurable
+  after observing real usage.
+- Start with a soft AI budget alert near ₹100/day and a hard monthly AI
+  spend ceiling near ₹3,000. These are initial operating guardrails, not
+  promises of exact spend. Alert before the ceiling and stop or degrade
+  non-essential public-demo AI activity when the hard limit is reached.
+- Provide a global AI kill switch and a graceful usage-limit response. Do
+  not allow retries or queue replay to bypass spend limits.
+- Use a restricted demo configuration and approved knowledge sources. Do
+  not expose internal prompts, credentials, tenant data, admin APIs,
+  unrestricted tools, arbitrary URL fetching, or unreviewed integrations.
+- Keep public demo conversations isolated from administrative and other
+  tenant data. Apply a disclosed retention policy and deletion workflow.
+- Do not send unsolicited marketing email from anonymous demo conversations.
+  A visitor's request for a meeting or response must not silently opt them
+  into promotional nurture.
+- Meter usage by tenant, session, model, and provider. Alert on abnormal
+  token consumption, traffic spikes, provider retries, and queue backlogs.
+
+#### Scale-out and migration path
+
+Scale based on measured bottlenecks rather than projected enterprise scale:
+
+1. Move PostgreSQL to a managed service when backup/restore, disk I/O,
+   operational burden, or database availability becomes a constraint.
+2. Move Redis/queues to managed infrastructure when queue reliability or
+   host resource contention warrants it.
+3. Add additional API and worker replicas behind a load balancer when
+   concurrency and latency measurements require horizontal scaling.
+4. Separate ingestion workers from conversation workers when crawling and
+   embedding compete with live visitor response latency.
+5. Offer dedicated single-tenant deployment only for validated commercial,
+   compliance, data-residency, or performance requirements.
+6. Keep deployment automation repeatable so a tenant can be moved without
+   changing the product's domain model or widget integration contract.
 
 #### Managed authentication rules
 
@@ -1159,6 +1310,59 @@ costs predictable.
 
 ## 13. MVP Definition and Release Roadmap
 
+### Launch track: lean public validation on iwebandseo.com
+
+This is the first deployment track and should be delivered in small,
+verifiable vertical slices. Time ranges are planning estimates, not
+commitments; security and quality gates take precedence over dates.
+
+**Track A: Public widget and grounded answers (approximately 1–2 weeks)**
+
+- Validate the existing iwebandseo.com hosting/template and add the
+  asynchronous widget loader site-wide.
+- Build the reusable floating launcher and responsive in-page chat panel.
+- Deploy the API and worker using Docker Compose on a monthly VPS; run
+  PostgreSQL/pgvector and Redis on the same host initially.
+- Establish managed authentication for the administration app and
+  server-side tenant authorization. Public widget sessions use a separate
+  restricted flow.
+- Ingest the approved iwebandseo.com website content and implement
+  page-aware opening messages and grounded retrieval.
+- Add rate limits, conversation limits, AI spend caps, usage metering,
+  privacy notice, retention controls, health checks, and backups before
+  enabling unrestricted public traffic.
+
+**Track B: Qualification and demo booking (approximately 1–2 weeks)**
+
+- Add progressive qualification, configurable scoring, and human handoff.
+- Offer a one-to-one meeting only after understanding the visitor's need.
+- Integrate Google Calendar availability and booking.
+- Send confirmation emails to visitor and host only after confirmed booking.
+- Add consent-aware communication and audit events.
+
+**Track C: Repeatable customer onboarding (approximately 2–3 weeks)**
+
+- Add tenant onboarding, website/source configuration, domain allowlists,
+  widget configuration, and installation instructions.
+- Add daily knowledge synchronization, manual rehydration, sync history,
+  failure reporting, and safe index publication.
+- Add tenant usage visibility, conversation analytics, and operational
+  controls.
+- Pilot with a small number of B2B SaaS design partners.
+
+**Track D: Commercial and scale readiness (after validation)**
+
+- Add billing and packaging after usage and willingness-to-pay are tested.
+- Prioritize CRM integration depth based on pilot feedback; HubSpot remains
+  the first CRM integration.
+- Introduce managed data services, replicas, autoscaling, and dedicated
+  tenant deployment only when revenue, load, or customer requirements
+  justify the additional operating cost.
+
+The initial validation target is 3–5 companies actively testing the product
+and at least one credible willingness-to-pay signal before materially
+expanding infrastructure spend.
+
 ### Release 0: Discovery and technical validation
 
 Goals:
@@ -1490,6 +1694,24 @@ The following decisions define the current product baseline:
     manual rehydration**, versioned and safely published.
 -   Conversation strategy: **Consultative-first; answer questions before
     requesting contact details; offer a 1:1 demo after addressing needs**.
+-   First live deployment: **iwebandseo.com**, with a site-wide floating
+    chatbot launcher and in-page chat panel; no separate demo page.
+-   Widget strategy: **One reusable, versioned embeddable widget** for the
+    first site and future customer websites.
+-   Initial hosting: **Existing website hosting remains unchanged; Klempner
+    backend runs separately on a monthly VPS using Docker Compose**.
+-   Initial deployment shape: **One shared multi-tenant deployment**, with
+    API, worker, PostgreSQL/pgvector, and Redis separated as containers.
+-   Initial budget: **approximately ₹6,000–₹10,000/month**, subject to
+    actual provider prices and measured usage.
+-   Launch posture: **Cost-sensitive validation first; no per-customer
+    servers, Kubernetes, or managed data services until justified**.
+-   Initial public-demo guardrails: **15 turns per anonymous conversation,
+    500 response tokens per turn, approximately ₹100/day soft alert and
+    ₹3,000/month hard AI spend ceiling**, configurable after observation.
+-   Scale strategy: **Separate control-plane and data-plane concerns
+    logically; scale database, workers, replicas, and tenant isolation
+    independently when customer demand requires it**.
 
 This document is the approved planning baseline once accepted.
 Implementation status belongs in `currentstate.md`; historical changes

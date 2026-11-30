@@ -1,8 +1,8 @@
 # Klempner --- Engineering Instructions
 
 **Document type:** Repository and engineering execution rules\
-**Status:** Initial engineering baseline\
-**Version:** 1.1\
+**Status:** Approved engineering baseline\
+**Version:** 1.2\
 **Last updated:** 30 November 2026
 
 ------------------------------------------------------------------------
@@ -14,6 +14,12 @@ inbound sales development SaaS platform.
 
 They apply to human developers, AI coding agents, automation agents, and
 contributors.
+
+The first live deployment target is **iwebandseo.com**. Its experience must
+be a floating chatbot launcher and in-page conversation panel embedded
+across the existing website, not a separate demo page. The widget package
+must remain reusable for future customer websites. Keep the existing site
+hosting unchanged unless the user explicitly approves a hosting change.
 
 The repository's `/docs` directory is the canonical location for project
 documentation.
@@ -199,9 +205,9 @@ stack validation:
 ``` text
 /apps
   /web                 # Tenant administration and dashboards
-  /widget-demo         # Local widget development/demo if needed
+  /admin               # Tenant administration app (if split from web)
 /packages
-  /widget              # Embeddable visitor-facing SDK
+  /widget              # Reusable embeddable floating chatbot SDK
   /ui                  # Shared UI components
   /shared              # Shared types and utilities
   /config              # Shared tooling configuration
@@ -357,6 +363,87 @@ cases.
     where practical.
 -   Document intentional provider-specific dependencies and the cost of
     replacing them.
+
+### 5.5 Lean initial deployment and cost discipline
+
+The first public deployment must be intentionally small, measurable, and
+recoverable. Do not optimize for hypothetical scale at the expense of
+launching and validating the product.
+
+- Keep the current iwebandseo.com hosting, CDN, and deployment pipeline
+  unchanged. Inspect the actual site repository and hosting configuration
+  before adding the widget loader. Do not migrate the website as part of
+  the Klempner backend deployment.
+- Deploy Klempner separately on a monthly-billed VPS. The initial planning
+  target is 4 vCPU and 8 GB RAM, subject to load testing and provider
+  evaluation. Do not commit to an annual infrastructure contract before
+  product validation.
+- Use Docker Compose initially. Run API, worker, PostgreSQL with pgvector,
+  and Redis in separate containers on one host. Keep persistent volumes
+  explicit and never store production data only in a disposable container
+  filesystem.
+- Configure off-host database backups and object-storage backups as
+  appropriate. Test restoration; an untested backup is not an accepted
+  recovery control.
+- Keep API and worker processes independently startable and deployable.
+  Do not introduce Kubernetes, microservices, a managed database, a
+  managed Redis service, or a dedicated vector database without measured
+  operational or customer need and explicit approval of the cost impact.
+- Keep control-plane and data-plane boundaries logical. Do not build a
+  separate provisioning platform before onboarding volume requires it.
+- Use versioned immutable images, health checks, startup configuration
+  validation, migration discipline, and a rollback/forward-recovery plan.
+- Document the single-VPS failure mode. The initial architecture is not
+  high availability; do not imply otherwise.
+- Keep deployment-specific configuration and infrastructure definitions
+  separate from domain logic. Preserve a path to move PostgreSQL, Redis,
+  workers, and API replicas independently.
+- Do not create dedicated customer servers until a paying customer,
+  contract, data-residency need, security requirement, or measured
+  performance constraint justifies them.
+
+Planning budget for the initial public launch is approximately
+**₹6,000–₹10,000/month**: VPS ₹3,500–₹4,500; backups/object storage
+₹300–₹700; LLM usage ₹1,000–₹3,000; email ₹0–₹500; monitoring
+₹0–₹500; miscellaneous ₹300–₹500; managed authentication may be free
+within the selected provider's applicable tier. These are estimates, not
+quotes. Recheck current pricing, taxes, limits, and billing terms before
+provisioning. Existing website hosting, development labour, and marketing
+spend are excluded.
+
+### 5.5.1 Public widget abuse and spend controls
+
+- Treat every public widget request as untrusted. Validate configured
+  tenant and origin, enforce server-side policy, and never trust client
+  supplied tenant IDs as authorization.
+- Apply per-IP, per-session, per-origin, per-tenant, and global rate limits.
+- Initial anonymous conversation guardrails: maximum 15 turns and 500
+  generated response tokens per turn. Make limits configurable and
+  enforce them server-side.
+- Configure an initial soft AI spend alert near ₹100/day and a hard monthly
+  AI spend ceiling near ₹3,000. Meter usage before and after provider calls
+  where possible; prevent retries, parallel requests, and queue replay from
+  bypassing limits.
+- Provide a global AI kill switch and a graceful limit-reached response.
+  Do not silently continue using a more expensive model after a budget cap.
+- Restrict public demo agents to approved knowledge sources and explicitly
+  enabled tools. Never expose prompts, credentials, internal APIs,
+  administrative operations, arbitrary URL fetching, or other tenant data.
+- Use a disclosed retention policy, data minimization, and a deletion path
+  for public conversations. Do not use demo conversations for unsolicited
+  promotional email.
+- Alert on abnormal usage, token spikes, repeated provider failures,
+  queue backlogs, and suspicious traffic.
+
+### 5.5.2 Scale-out triggers
+
+Scale only when measured evidence justifies it. Candidate triggers include
+repeated CPU or memory saturation, unacceptable p95 latency, database I/O
+contention, queue lag, backup/recovery limitations, contractual uptime
+requirements, or a customer's verified isolation requirement. Move to
+managed PostgreSQL/Redis, additional API/worker replicas, or dedicated
+tenant deployments as separate decisions rather than a single platform
+rewrite.
 
 ### 5.6 Managed identity and application authorization
 
@@ -796,6 +883,26 @@ Google Calendar is the initial calendar target.
 
 ### 13.2 Embeddable widget
 
+The first production installation is a floating chatbot on every
+configured page of iwebandseo.com. It is not a standalone demo page. The
+widget code must be the same reusable package delivered to future tenants.
+
+- Render a small fixed launcher (default bottom-right) and open an in-page
+  chat panel without navigation or a page reload.
+- Support launcher open/close/minimize, responsive mobile presentation,
+  keyboard access, screen-reader labels, and focus management.
+- Allow tenant configuration of launcher position, theme, branding,
+  welcome message, panel sizing, and eligible page rules.
+- Provide an accessible, useful loading and offline/error state. A widget
+  failure must never block or break the host website.
+- Load the widget asynchronously and defer non-essential work. Avoid
+  blocking rendering, layout shifts, and excessive main-thread work.
+- Build and publish a versioned loader and widget bundle. Preserve
+  backwards compatibility for installed customer snippets and document
+  breaking changes.
+- Do not create a bespoke iwebandseo-only widget implementation. Tenant
+  differences belong in validated configuration, not forked code.
+
 -   Keep the bootstrap script small.
 -   Load asynchronously and avoid blocking the host page.
 -   Isolate widget styles from host page CSS.
@@ -990,6 +1097,29 @@ errors, elevated error rates, unusual usage spikes, and job backlogs.
 
 ## 19. Release and Deployment Discipline
 
+For the initial public release:
+
+- Deploy the Klempner backend separately from the existing iwebandseo.com
+  website hosting. The website should only need the approved asynchronous
+  widget loader and configuration.
+- Validate the site-wide widget on representative page templates, mobile
+  viewports, browsers, cache/CDN behaviour, and pages with existing scripts.
+- Deploy API, worker, PostgreSQL/pgvector, and Redis as separate Docker
+  Compose services on the initial VPS. Pin image versions and configure
+  persistent volumes, health checks, restart policies, and off-host backups.
+- Verify backup restoration, database migration rollback/forward recovery,
+  provider outage behaviour, rate limiting, AI budget enforcement, and the
+  global kill switch before opening public access.
+- Use TLS for all public endpoints. Restrict administrative interfaces and
+  database/Redis ports from public access. Apply firewall rules and least
+  privilege to service credentials.
+- Keep the first deployment single-host and explicitly document its
+  availability limitations. Do not describe it as highly available.
+- Monitor actual CPU, memory, disk, database, queue, API latency, widget
+  load performance, provider usage, and spend before increasing capacity.
+- Do not change the website's DNS, hosting provider, CDN, or production
+  publishing pipeline as part of backend deployment without authorization.
+
 -   Maintain separate development, staging, and production environments.
 -   Use CI for formatting, lint, type checking, tests, and build.
 -   Require successful validation before production deployment.
@@ -1095,6 +1225,19 @@ Before substantial implementation:
 -   [ ] Establish local development and onboarding instructions.
 -   [ ] Build the smallest deployable vertical slice before broad
     feature implementation.
+-   [ ] Validate the existing iwebandseo.com website hosting and identify
+    the correct shared template/location for the asynchronous widget loader.
+-   [ ] Build the reusable floating launcher and in-page chat panel; verify
+    it works site-wide without a separate demo page.
+-   [ ] Provision the initial monthly VPS only after comparing current
+    provider pricing, region, backup options, and support.
+-   [ ] Deploy API, worker, PostgreSQL/pgvector, and Redis through Docker
+    Compose with persistent storage and off-host backups.
+-   [ ] Configure public-widget rate limits, turn/token caps, AI budget
+    alerts, hard spend ceiling, and emergency kill switch.
+-   [ ] Verify the visitor experience, page-aware context, privacy notice,
+    retention/deletion behaviour, and graceful outage handling before
+    public promotion.
 
 ------------------------------------------------------------------------
 
@@ -1107,6 +1250,12 @@ A convincing demo is not sufficient. Every lead, score, consent
 decision, booking, follow-up, CRM update, and human handoff must be
 explainable, auditable, tenant-safe, and recoverable when an external
 dependency fails.
+
+The first deployment should prove this on iwebandseo.com through the same
+reusable floating widget future customers will install. Keep the initial
+infrastructure intentionally small, measure real usage, enforce hard cost
+and abuse controls, and scale only when customer demand or operational
+evidence requires it.
 
 Build the smallest complete and trustworthy sales journey first. Expand
 only when customer evidence and operational readiness justify it.
