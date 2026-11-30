@@ -2,7 +2,7 @@
 
 **Document type:** Product and technical baseline\
 **Status:** Approved planning baseline\
-**Version:** 1.2\
+**Version:** 1.3\
 **Last updated:** 30 November 2026\
 **Product category:** AI inbound sales development platform
 
@@ -214,7 +214,6 @@ enrichment provider, and no CRM connection.
 -   The host website must remain usable if the widget script, API, or AI
     provider is unavailable.
 -   Responsive desktop and mobile layouts.
--   Configurable launcher, position, theme, logo, and welcome message.
 -   Page-aware opening message based on the current page URL, title,
     configured page intent, and relevant indexed website knowledge.
 -   Page-context mapping and per-page conversation objectives, with safe
@@ -738,10 +737,11 @@ capabilities and deterministic domain services.
 
 The approved direction is a **cloud-agnostic, TypeScript-first modular
 monolith**, with managed authentication and a multi-provider AI layer.
-The application must be deployable to more than one major cloud without
-rewriting its domain logic. AWS may be used as the first reference
-deployment, but AWS-specific services must sit behind adapters and must
-not become mandatory application dependencies.
+The application must be deployable to another host or provider without
+rewriting its domain logic. The initial deployment is a monthly VPS using
+Docker Compose (see "Initial launch and deployment strategy" below);
+provider-specific services must sit behind adapters and must not become
+mandatory application dependencies.
 
 | Layer | Approved baseline | Notes |
 |---|---|---|
@@ -764,8 +764,8 @@ not become mandatory application dependencies.
 | Embeddings/reranking | Provider adapters | Independently configurable from chat model provider |
 | Observability | OpenTelemetry | Portable traces, metrics and logs |
 | Error monitoring | Sentry or compatible provider | Adapter/configuration to avoid product dependency |
-| Infrastructure | Docker/OCI containers and Terraform | Cloud-specific modules kept separate from application code |
-| CI/CD | GitHub Actions | Build, test, scan and deploy to selected cloud |
+| Infrastructure | Docker/OCI containers and Docker Compose | Deployment definitions kept separate from application code |
+| CI/CD | GitHub Actions | Build, test, scan and deploy to the VPS |
 | Billing | Stripe adapter, subject to market availability | Billing provider is not embedded in domain logic |
 
 #### Cloud portability rules
@@ -775,12 +775,13 @@ not become mandatory application dependencies.
 -   Keep domain logic independent of AWS, Azure, or Google Cloud SDKs.
 -   Define interfaces for object storage, queues, secrets, email, and
     deployment-specific services when portability has practical value.
--   Keep Terraform modules and deployment manifests provider-specific,
-    but isolate them under infrastructure directories.
+-   Keep deployment manifests and provisioning scripts isolated under
+    infrastructure directories.
 -   Prefer PostgreSQL, Redis, OpenTelemetry, and standard protocols over
     proprietary equivalents when the trade-off is reasonable.
--   Do not attempt to support every cloud on day one. Validate one initial
-    deployment target, then prove portability with a second-target spike.
+-   Do not attempt to support every provider on day one. Validate the
+    initial VPS deployment first; prove portability only when a move is
+    actually needed.
 -   Document any deliberate cloud lock-in and its business justification.
 
 #### Initial launch and deployment strategy
@@ -919,7 +920,7 @@ Scale based on measured bottlenecks rather than projected enterprise scale:
 -   Do not silently switch providers where tenant data residency,
     contractual restrictions, or configured policies prohibit it.
 
-The exact managed identity provider, initial cloud target, email provider,
+The exact managed identity provider, VPS provider and region, email provider,
 and model defaults remain vendor-selection decisions to validate before
 production implementation.
 
@@ -1634,27 +1635,33 @@ architecture/product decision records.
 
 ## 18. Recommended Initial Execution Sequence
 
-1.  Conduct focused customer discovery with B2B SaaS marketing, sales,
-    and RevOps leaders.
-2.  Finalize MVP user journeys and acceptance criteria.
-3.  Create the UX prototype for onboarding, agent setup, visitor widget,
-    conversations, leads, and routing.
-4.  Validate the embeddable widget and conversation streaming.
-5.  Validate tenant isolation and core data model.
-6.  Build knowledge ingestion and retrieval.
-7.  Build the conversation orchestrator and agent configuration.
-8.  Build progressive lead capture, qualification, and scoring.
-9.  Build routing and human handoff.
-10. Add consent policy enforcement and email follow-up.
-11. Add Google Calendar booking.
-12. Add HubSpot integration.
-13. Add basic analytics, usage metering, and operational visibility.
-14. Add optional TAL management and account-aware routing behind a
+The launch track in §13 takes precedence: build the reusable widget first
+and validate it on iwebandseo.com, running customer discovery in parallel
+rather than as a gate.
+
+1.  Validate tenant isolation and core data model.
+2.  Build the reusable floating widget and public widget session API, with
+    rate limits, conversation caps, spend controls and a kill switch.
+3.  Build knowledge ingestion and retrieval for approved iwebandseo.com
+    content.
+4.  Build the conversation orchestrator, agent configuration and
+    conversation streaming.
+5.  Deploy to the initial VPS and install the widget site-wide on
+    iwebandseo.com.
+6.  Conduct focused customer discovery with B2B SaaS marketing, sales,
+    and RevOps leaders, informed by real widget usage.
+7.  Build progressive lead capture, qualification, and scoring.
+8.  Build routing and human handoff.
+9.  Add consent policy enforcement and email follow-up.
+10. Add Google Calendar booking.
+11. Add HubSpot integration.
+12. Add basic analytics, usage metering, and operational visibility.
+13. Add optional TAL management and account-aware routing behind a
     tenant-level feature flag.
-15. Run security, privacy, performance, and end-to-end acceptance
+14. Run security, privacy, performance, and end-to-end acceptance
     testing.
-16. Pilot with a small number of design partners.
-17. Measure sales outcomes and refine before broad launch.
+15. Pilot with a small number of design partners.
+16. Measure sales outcomes and refine before broad launch.
 
 ------------------------------------------------------------------------
 
@@ -1679,9 +1686,9 @@ The following decisions define the current product baseline:
 -   Architecture direction: **Modular monolith, central orchestrator,
     deterministic business services, provider adapters**.
 -   Technology baseline: **Next.js, React, TypeScript, NestJS, PostgreSQL,
-    pgvector, Redis, BullMQ, Docker/OCI, Terraform, OpenTelemetry**.
--   Cloud strategy: **Cloud agnostic**, with a validated initial cloud
-    deployment and provider-specific infrastructure adapters.
+    pgvector, Redis, BullMQ, Docker/OCI, Docker Compose, OpenTelemetry**.
+-   Hosting strategy: **Provider agnostic**, starting with one monthly VPS
+    and Docker Compose; provider-specific services behind adapters.
 -   Authentication: **Managed identity provider**, with Klempner-owned
     tenant RBAC and authorization.
 -   LLM strategy: **Multi-provider**, through an internal gateway supporting

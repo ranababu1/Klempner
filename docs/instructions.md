@@ -2,7 +2,7 @@
 
 **Document type:** Repository and engineering execution rules\
 **Status:** Approved engineering baseline\
-**Version:** 1.2\
+**Version:** 1.3\
 **Last updated:** 30 November 2026
 
 ------------------------------------------------------------------------
@@ -357,14 +357,15 @@ cases.
 -   Keep domain modules free of direct cloud-provider SDK dependencies.
 -   Place object storage, queue, secrets, email, and deployment-specific
     operations behind small provider adapters where required.
--   Use Terraform with separate provider-specific modules. Do not claim
-    multi-cloud support until a second deployment target has been tested.
+-   Keep deployment definitions (Docker Compose files, provisioning
+    scripts) under `/infrastructure`, separate from application code. Do
+    not claim multi-host or multi-provider support until it has been tested.
 -   Prefer PostgreSQL, Redis, OpenTelemetry, OIDC, and standard protocols
     where practical.
 -   Document intentional provider-specific dependencies and the cost of
     replacing them.
 
-### 5.5 Lean initial deployment and cost discipline
+### 5.6 Lean initial deployment and cost discipline
 
 The first public deployment must be intentionally small, measurable, and
 recoverable. Do not optimize for hypothetical scale at the expense of
@@ -411,7 +412,7 @@ quotes. Recheck current pricing, taxes, limits, and billing terms before
 provisioning. Existing website hosting, development labour, and marketing
 spend are excluded.
 
-### 5.5.1 Public widget abuse and spend controls
+### 5.6.1 Public widget abuse and spend controls
 
 - Treat every public widget request as untrusted. Validate configured
   tenant and origin, enforce server-side policy, and never trust client
@@ -435,7 +436,7 @@ spend are excluded.
 - Alert on abnormal usage, token spikes, repeated provider failures,
   queue backlogs, and suspicious traffic.
 
-### 5.5.2 Scale-out triggers
+### 5.6.2 Scale-out triggers
 
 Scale only when measured evidence justifies it. Candidate triggers include
 repeated CPU or memory saturation, unacceptable p95 latency, database I/O
@@ -445,7 +446,7 @@ managed PostgreSQL/Redis, additional API/worker replicas, or dedicated
 tenant deployments as separate decisions rather than a single platform
 rewrite.
 
-### 5.6 Managed identity and application authorization
+### 5.7 Managed identity and application authorization
 
 -   Use a managed identity provider for authentication, MFA, password
     lifecycle, and supported SSO. Select the provider through a documented
@@ -460,7 +461,7 @@ rewrite.
 -   Keep identity-provider secrets and tokens in the approved secrets
     manager; never expose them to the widget or browser storage.
 
-### 5.7 Multi-provider AI gateway
+### 5.8 Multi-provider AI gateway
 
 -   Route all model calls through the internal provider gateway.
 -   Implement and test provider adapters for OpenAI, Anthropic, and Google

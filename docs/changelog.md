@@ -4,6 +4,29 @@ Reverse chronological. Append new entries; do not rewrite history.
 
 ---
 
+## 2026-11-30 — Baseline cleanup: plan.md v1.3, instructions.md v1.3
+
+**Summary** (edits explicitly approved by the project owner)
+
+- instructions.md: duplicate §5.5 fixed. "Lean initial deployment" is now
+  §5.6 (§5.6.1 abuse/spend controls, §5.6.2 scale-out triggers); managed
+  identity §5.6 → §5.7; AI gateway §5.7 → §5.8. Terraform rule replaced with
+  "deployment definitions under `/infrastructure`".
+- plan.md §7.2 and §19: AWS-as-reference-deployment and Terraform removed;
+  hosting is a monthly VPS with Docker Compose; CI/CD deploys to the VPS.
+- plan.md §18: reordered widget-first, consistent with the §13 launch
+  track; customer discovery runs in parallel rather than as a gate.
+- plan.md §4.1A: superseded "Configurable launcher, position, theme, logo,
+  and welcome message" bullet removed (covered by the newer bullet).
+- Section references updated in `currentstate.md` and
+  `services/api/src/identity/identity.service.ts`.
+
+**Affected modules:** `/docs`, one code comment.
+
+**Validation:** Documentation review only.
+
+---
+
 ## 2026-11-30 — Baselines updated to plan.md v1.2 and instructions.md v1.2
 
 **Summary** (baseline edits made by the project owner; committed unchanged)

@@ -57,7 +57,7 @@ product features.
 - All items in plan.md §17 remain open.
 - Managed identity provider (plan.md §7.2) — not selected. Blocks real
   authentication; `IdentityService` already models issuer + subject.
-- Initial hosting (plan.md v1.2): monthly VPS + Docker Compose. VPS
+- Initial hosting (plan.md §7.2): monthly VPS + Docker Compose. VPS
   provider, region and backup target — not selected (compare current
   pricing first, instructions.md §22). Needs a deployment-topology ADR.
 - RBAC permission matrix for OWNER / ADMIN / MEMBER — not defined.
@@ -65,13 +65,13 @@ product features.
 ## Risks and blockers
 
 - iwebandseo.com website repository/hosting not yet inspected; required
-  before adding the widget loader (instructions.md §5.5, §22). Access needed.
+  before adding the widget loader (instructions.md §5.6, §22). Access needed.
 - Production database role provisioning (login roles, CREATEROLE for the
   first migration) must be designed with the VPS deployment.
 - `docker-compose.yml` is development-only; production needs a separate
   compose definition (pinned images, restart policies, backups, TLS).
 
-## Next steps (launch Track A, plan.md v1.2 §13)
+## Next steps (launch Track A, plan.md §13)
 
 1.  Reusable widget package (`packages/widget`): async loader, floating
     launcher, in-page panel, Shadow DOM isolation, accessibility, failure

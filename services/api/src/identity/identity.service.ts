@@ -11,7 +11,7 @@ export type ExternalIdentity = Readonly<{
 
 /**
  * Maps verified external identities to stable internal user IDs
- * (instructions.md §5.6). Authentication is not authorization: a user ID
+ * (instructions.md §5.7). Authentication is not authorization: a user ID
  * grants nothing until TenancyService resolves a membership.
  */
 export class IdentityService {
