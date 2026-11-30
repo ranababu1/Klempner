@@ -20,9 +20,12 @@ for application authorization.
 2.  **Tenant context is derived server-side.** For admin requests it is
     resolved from the authenticated internal user ID plus a verified
     `TenantMembership`. For widget requests it is resolved from the validated
-    widget installation key and request origin against the tenant's domain
-    allowlist. A client-supplied tenant ID is only ever a _hint_ that must
-    match the resolved context.
+    widget installation identifier and request origin against the tenant's
+    domain allowlist. The installation identifier is public (it ships in the
+    page snippet) and is never treated as a secret or as authorization on
+    its own (clarified 2026-11-30 per plan.md v1.2 "Public demo and spend
+    protection"). A client-supplied tenant ID is only ever a _hint_ that
+    must match the resolved context.
 3.  **A single `TenantContext` value** (tenant ID, actor, roles) is created
     once per request/job and passed explicitly to domain services and
     repositories. Repositories require it; there is no unscoped query path

@@ -4,6 +4,36 @@ Reverse chronological. Append new entries; do not rewrite history.
 
 ---
 
+## 2026-11-30 — Baselines updated to plan.md v1.2 and instructions.md v1.2
+
+**Summary** (baseline edits made by the project owner; committed unchanged)
+
+- First live deployment: iwebandseo.com, site-wide floating launcher and
+  in-page chat panel; no separate demo page; one reusable widget package.
+- Existing website hosting unchanged; Klempner backend on a separate
+  monthly VPS (planning baseline 4 vCPU / 8 GB) with Docker Compose: API,
+  worker, PostgreSQL/pgvector, Redis as separate containers; off-host,
+  restore-tested backups. Single host, explicitly not high availability.
+- Planning budget about ₹6,000–₹10,000/month.
+- Public widget guardrails: per-IP/session/origin/tenant/global rate
+  limits; 15 turns per anonymous conversation; 500 response tokens per
+  turn; about ₹100/day soft AI alert and ₹3,000/month hard ceiling; global
+  AI kill switch.
+- New launch track A–D in plan.md §13; scale-out triggers documented.
+- Suggested layout: `apps/widget-demo` removed, `apps/admin` added.
+- ADR-0002 clarified: the widget installation identifier is public and
+  never a secret or authorization on its own.
+
+**Affected modules:** `/docs` only. No code changes were needed; the data
+layer (PostgreSQL/pgvector, separate API process) is consistent with v1.2.
+
+**Validation:** Documentation review only.
+
+**References:** plan.md v1.2 §1, §4.1A, §5.3, §7.2, §13, §19;
+instructions.md v1.2 §1, §5.5–§5.5.2, §13.2, §19, §22.
+
+---
+
 ## 2026-11-30 — Release 0: Data layer and tenant isolation foundation
 
 **Summary**

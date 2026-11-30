@@ -57,19 +57,32 @@ product features.
 - All items in plan.md §17 remain open.
 - Managed identity provider (plan.md §7.2) — not selected. Blocks real
   authentication; `IdentityService` already models issuer + subject.
-- Initial cloud target — not selected (AWS suggested as first reference).
+- Initial hosting (plan.md v1.2): monthly VPS + Docker Compose. VPS
+  provider, region and backup target — not selected (compare current
+  pricing first, instructions.md §22). Needs a deployment-topology ADR.
 - RBAC permission matrix for OWNER / ADMIN / MEMBER — not defined.
 
 ## Risks and blockers
 
-- None blocking. Production database role provisioning (login roles,
-  CREATEROLE for first migration) must be designed with infrastructure.
+- iwebandseo.com website repository/hosting not yet inspected; required
+  before adding the widget loader (instructions.md §5.5, §22). Access needed.
+- Production database role provisioning (login roles, CREATEROLE for the
+  first migration) must be designed with the VPS deployment.
+- `docker-compose.yml` is development-only; production needs a separate
+  compose definition (pinned images, restart policies, backups, TLS).
 
-## Next steps
+## Next steps (launch Track A, plan.md v1.2 §13)
 
-1.  Select the managed identity provider (ADR) and add authenticated
-    request → `TenantContext` resolution in the API.
-2.  Define RBAC roles/permissions and enforce them in services.
-3.  Tenant/workspace HTTP API (create, list, members) with authorization
-    and audit, plus API-level isolation tests.
-4.  Begin plan.md §18 step 4: widget and conversation streaming spike.
+1.  Reusable widget package (`packages/widget`): async loader, floating
+    launcher, in-page panel, Shadow DOM isolation, accessibility, failure
+    states that never break the host page.
+2.  Public widget API: installation identifier + origin allowlist →
+    tenant, short-lived visitor sessions, rate limits, turn/token caps,
+    spend metering, global kill switch.
+3.  Inspect the iwebandseo.com site and pick the shared template for the
+    loader.
+4.  Select the managed identity provider (ADR) for the admin app; RBAC.
+5.  Knowledge ingestion of approved iwebandseo.com content; grounded
+    answers via the multi-provider LLM gateway.
+6.  Production Docker Compose + VPS provisioning (deployment ADR), off-host
+    backups with a tested restore.
